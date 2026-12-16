@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시엔위(闲鱼) 구매대행</title>
+<meta name="description" content="중국 중고거래 앱 시엔위 상품을 대신 구매해 한국까지 보내드립니다. 오늘 환율과 예상 금액을 확인하세요.">
+<meta property="og:title" content="시엔위(闲鱼) 구매대행">
+<meta property="og:description" content="오늘 위안 환율 확인 · 예상 금액 계산 · 신청서 작성">
+<style>
+  :root { --main:#ff6a00; --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5ea; --bg:#f6f6f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.6; word-break:keep-all; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 40px; }
+  header { text-align:center; padding:24px 0 8px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  header p { margin:0; color:var(--sub); font-size:15px; }
+  .card { background:#fff; border-radius:16px; padding:20px; margin-top:16px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .rate { text-align:center; }
+  .rate .label { color:var(--sub); font-size:14px; }
+  .rate .value { font-size:40px; font-weight:800; color:var(--main); letter-spacing:-1px; }
+  .rate .value small { font-size:18px; color:var(--ink); font-weight:600; }
+  .rate .meta { color:var(--sub); font-size:13px; }
+  label { display:block; font-size:14px; color:var(--sub); margin:10px 0 4px; }
+  input { width:100%; font-size:20px; padding:12px 14px; border:1.5px solid var(--line); border-radius:12px; outline:none; }
+  input:focus { border-color:var(--main); }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:15px; }
+  td { padding:8px 0; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.total td { font-weight:800; font-size:18px; border-bottom:none; color:var(--main); }
+  .note { font-size:13px; color:var(--sub); margin:10px 0 0; }
+  ol.steps { margin:0; padding-left:0; list-style:none; counter-reset:s; }
+  ol.steps li { counter-increment:s; position:relative; padding:6px 0 6px 38px; }
+  ol.steps li::before { content:counter(s); position:absolute; left:0; top:6px; width:26px; height:26px; border-radius:50%;
+                        background:var(--main); color:#fff; font-size:14px; font-weight:700; text-align:center; line-height:26px; }
+  ul.warn { margin:0; padding-left:18px; }
+  ul.warn li { margin:4px 0; }
+  .cta { display:block; text-align:center; background:var(--main); color:#fff; text-decoration:none; font-size:18px;
+         font-weight:700; padding:16px; border-radius:14px; margin-top:20px; }
+  .cta.sub { background:#fee500; color:#191919; font-size:16px; margin-top:10px; }
+  .row { display:flex; gap:8px; }
+  .row > div { flex:1; }
+  button.go { width:100%; margin-top:12px; font-size:17px; font-weight:700; padding:14px; border:none; border-radius:12px;
+              background:var(--ink); color:#fff; cursor:pointer; }
+  button.go:disabled { opacity:.5; }
+  #result { margin-top:14px; }
+  .msg { font-size:14px; color:#c0392b; }
+  .track { list-style:none; margin:14px 0 0; padding:0; }
+  .track li { position:relative; padding:4px 0 4px 26px; color:#b0b0b5; font-size:15px; }
+  .track li::before { content:""; position:absolute; left:6px; top:12px; width:10px; height:10px; border-radius:50%; background:#d5d5da; }
+  .track li.done { color:var(--ink); }
+  .track li.done::before { background:var(--main); }
+  .track li.now { font-weight:800; color:var(--main); }
+  .track li.now::before { box-shadow:0 0 0 4px rgba(255,106,0,.2); }
+  .box { background:var(--bg); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:14px; }
+  .box b { display:inline-block; min-width:72px; color:var(--sub); font-weight:500; }
+  footer { margin-top:28px; font-size:12px; color:var(--sub); text-align:center; line-height:1.8; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>시엔위(闲鱼) 구매대행</h1>
+    <p>중국 중고거래 앱 상품, 대신 사서 한국까지 보내드려요</p>
+  </header>
+
+  <section class="card rate">
+    <div class="label">오늘 위안 환율 · 현찰 살 때</div>
+    <div class="value"><span id="rate">-</span> <small>원</small></div>
+    <div class="meta" id="rateMeta">불러오는 중…</div>
+  </section>
+
+  <section class="card" id="lookup">
+    <h2>📦 내 주문 조회</h2>
+    <div class="row">
+      <div>
+        <label for="oid">주문번호</label>
+        <input id="oid" type="text" autocapitalize="characters" autocomplete="off" placeholder="XY-1216-7K3Q">
+      </div>
+    </div>
+    <label for="p4">휴대폰 뒷 4자리</label>
+    <input id="p4" type="tel" inputmode="numeric" maxlength="4" placeholder="1234">
+    <button class="go" id="goBtn">조회하기</button>
+    <div id="result"></div>
+  </section>
+
+  <section class="card">
+    <h2>💰 예상 금액 계산</h2>
+    <label for="yuan">상품가 (위안)</label>
+    <input id="yuan" type="number" inputmode="decimal" min="0" placeholder="예: 150">
+    <label for="ship">중국 내 배송비 (위안, 없으면 비워두세요)</label>
+    <input id="ship" type="number" inputmode="decimal" min="0" placeholder="예: 10">
+    <table>
+      <tr><td>상품 원화</td><td id="krw">-</td></tr>
+      <tr><td>수수료 (5%, 최소 5,000원)</td><td id="fee">-</td></tr>
+      <tr class="total"><td>1차 결제 예상</td><td id="total">-</td></tr>
+    </table>
+    <p class="note">※ 예상 금액입니다. 최종 금액은 카톡으로 보내드리는 견적 기준이며, 견적일 환율로 고정됩니다.<br>
+       ※ 국제배송비는 배대지에서 무게를 잰 뒤 2차로 청구됩니다. 관부가세 발생 시 받는 분 부담입니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>✅ 이용 방법</h2>
+    <ol class="steps">
+      <li>시엔위에서 원하는 상품 링크 복사</li>
+      <li>아래 <b>신청서</b> 작성</li>
+      <li>카톡으로 견적 받기</li>
+      <li>1차 입금 (상품대금 + 수수료)</li>
+      <li>구매 → 중국 배대지 입고 → 무게 측정</li>
+      <li>2차 입금 (국제배송비)</li>
+      <li>출고 → 통관 → 집 도착</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>⚠️ 꼭 읽어주세요</h2>
+    <ul class="warn">
+      <li>시엔위는 개인 간 중고거래라 상품 상태가 사진과 다를 수 있어요.</li>
+      <li>구매 후에는 <b>단순 변심 취소·환불이 안 됩니다.</b></li>
+      <li><b>명품·유명 브랜드 상품은 대행하지 않습니다.</b> (위조품 통관 문제)</li>
+      <li>개인통관고유부호가 필요합니다. (관세청 UNI-PASS에서 발급)</li>
+      <li>같은 날 같은 분 명의로 여러 건이 들어오면 세금이 합산될 수 있어요.</li>
+    </ul>
+  </section>
+
+  <a class="cta" id="formLink" href="#" target="_blank" rel="noopener">📝 구매대행 신청서 작성하기</a>
+  <a class="cta sub" id="kakaoLink" href="#" target="_blank" rel="noopener">💬 카톡으로 문의하기</a>
+
+  <footer>
+    상호: 로컬비 · 대표: 배지영<br>
+    사업자등록번호: 217-13-26078 · 통신판매업신고: 제2026-서울은평-1284호<br>
+    사업장 주소: 서울특별시 은평구 진관3로 77<br>
+    문의: <a href="https://open.kakao.com/o/g23gsF1i" style="color:inherit">카카오톡 오픈채팅</a> · <a href="mailto:chonjae3k@gmail.com" style="color:inherit">chonjae3k@gmail.com</a>
+  </footer>
+</main>
+
+<script>
+  // ▼ 여기 두 줄만 바꾸면 됩니다
+  const FORM_URL  = "https://forms.gle/VBYPrNbLoxQDgDZP6";
+  const KAKAO_URL = "https://open.kakao.com/o/g23gsF1i";
+  const LOOKUP_URL = "https://script.google.com/macros/s/AKfycbxtlC5NgzhdA_qmC22HtyP_pSuqHxVZihoYcqglw0nHLcOgAYgaXRT43wssfqq9c8lw/exec";
+
+  const FEE_RATE = 0.05, MIN_FEE = 5000;
+  document.getElementById("formLink").href = FORM_URL;
+  document.getElementById("kakaoLink").href = KAKAO_URL;
+
+  const won = n => n.toLocaleString("ko-KR") + "원";
+  const roundUp = (n, unit) => Math.ceil(n / unit) * unit;
+  let rate = null;
+
+  function calc() {
+    const y = parseFloat(document.getElementById("yuan").value) || 0;
+    const s = parseFloat(document.getElementById("ship").value) || 0;
+    const ids = ["krw", "fee", "total"];
+    if (!rate || y <= 0) { ids.forEach(id => document.getElementById(id).textContent = "-"); return; }
+    const krw = roundUp((y + s) * rate, 10);
+    const fee = Math.max(MIN_FEE, roundUp(krw * FEE_RATE, 100));
+    const total = roundUp(krw + fee, 100);
+    document.getElementById("krw").textContent = won(krw);
+    document.getElementById("fee").textContent = won(fee);
+    document.getElementById("total").textContent = won(total);
+  }
+  document.getElementById("yuan").addEventListener("input", calc);
+  document.getElementById("ship").addEventListener("input", calc);
+
+  // ── 주문 조회 ──
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const resultEl = document.getElementById("result");
+  const goBtn = document.getElementById("goBtn");
+
+  async function lookup() {
+    const id = document.getElementById("oid").value.trim().toUpperCase();
+    const p4 = document.getElementById("p4").value.trim();
+    if (!/^XY-\d{4}-[A-Z0-9]{4}$/.test(id)) { resultEl.innerHTML = '<p class="msg">주문번호를 확인해 주세요. (예: XY-1216-7K3Q)</p>'; return; }
+    if (!/^\d{4}$/.test(p4)) { resultEl.innerHTML = '<p class="msg">휴대폰 뒷 4자리 숫자를 입력해 주세요.</p>'; return; }
+    goBtn.disabled = true; goBtn.textContent = "조회 중…"; resultEl.innerHTML = "";
+    try {
+      const r = await fetch(`${LOOKUP_URL}?id=${encodeURIComponent(id)}&p4=${encodeURIComponent(p4)}`);
+      const d = await r.json();
+      if (!d.ok) { resultEl.innerHTML = `<p class="msg">${esc(d.msg)}</p>`; return; }
+      let html = "";
+      if (d.status === "취소") {
+        html += '<p class="msg"><b>취소된 주문입니다.</b></p>';
+      } else {
+        const now = d.steps.indexOf(d.status);
+        html += '<ul class="track">' + d.steps.map((s, i) =>
+          `<li class="${i <= now ? "done" : ""} ${i === now ? "now" : ""}">${esc(s)}</li>`).join("") + "</ul>";
+      }
+      html += '<div class="box">';
+      html += `<div><b>주문번호</b>${esc(d.id)}</div>`;
+      html += `<div><b>현재 상태</b>${esc(d.status)}</div>`;
+      if (d.updated) html += `<div><b>변경일</b>${esc(d.updated)}</div>`;
+      if (d.tracking) html += `<div><b>송장번호</b>${esc(d.tracking)}</div>`;
+      if (d.note) html += `<div style="margin-top:6px">💬 ${esc(d.note)}</div>`;
+      html += "</div>";
+      resultEl.innerHTML = html;
+    } catch (e) {
+      resultEl.innerHTML = '<p class="msg">조회에 실패했어요. 잠시 후 다시 시도하거나 카톡으로 문의해 주세요.</p>';
+    } finally {
+      goBtn.disabled = false; goBtn.textContent = "조회하기";
+    }
+  }
+  goBtn.addEventListener("click", lookup);
+  document.getElementById("p4").addEventListener("keydown", e => { if (e.key === "Enter") lookup(); });
+
+  fetch("rate.json?t=" + Date.now())
+    .then(r => r.json())
+    .then(d => {
+      rate = d.cashBuy;
+      document.getElementById("rate").textContent = rate.toFixed(2);
+      document.getElementById("rateMeta").textContent =
+        `하나은행 고시 (네이버 환율) · ${d.updatedAt} 기준`;
+      calc();
+    })
+    .catch(() => {
+      document.getElementById("rateMeta").textContent = "환율을 불러오지 못했어요. 카톡으로 문의해 주세요.";
+    });
+</script>
+</body>
+</html>
