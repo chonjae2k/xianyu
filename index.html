@@ -92,13 +92,44 @@
     <input id="yuan" type="number" inputmode="decimal" min="0" placeholder="예: 150">
     <label for="ship">중국 내 배송비 (위안, 없으면 비워두세요)</label>
     <input id="ship" type="number" inputmode="decimal" min="0" placeholder="예: 10">
+    <div class="row">
+      <div>
+        <label for="kg">예상 무게 (kg, 포장 포함)</label>
+        <input id="kg" type="number" inputmode="decimal" min="0" step="0.1" placeholder="예: 1.2">
+      </div>
+      <div style="flex:0 0 120px">
+        <label for="method">배송 방법</label>
+        <select id="method" style="width:100%;font-size:18px;padding:12px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff">
+          <option value="sea">해운</option>
+          <option value="air">항공</option>
+        </select>
+      </div>
+    </div>
     <table>
       <tr><td>상품 원화</td><td id="krw">-</td></tr>
       <tr><td>수수료 (5%, 최소 5,000원)</td><td id="fee">-</td></tr>
       <tr class="total"><td>1차 결제 예상</td><td id="total">-</td></tr>
+      <tr><td>국제배송비 예상 (2차)</td><td id="intl">-</td></tr>
+      <tr class="total"><td>총 예상 금액</td><td id="grand">-</td></tr>
     </table>
     <p class="note">※ 예상 금액입니다. 최종 금액은 카톡으로 보내드리는 견적 기준이며, 견적일 환율로 고정됩니다.<br>
-       ※ 국제배송비는 배대지에서 무게를 잰 뒤 2차로 청구됩니다. 관부가세 발생 시 받는 분 부담입니다.</p>
+       ※ 국제배송비는 배대지에서 실제 무게를 잰 뒤 2차로 청구됩니다. 부피가 큰 상품은 부피무게로 계산될 수 있어요.<br>
+       ※ 관부가세 발생 시 받는 분 부담입니다.</p>
+    <details style="margin-top:12px;font-size:14px">
+      <summary style="cursor:pointer;font-weight:700">📋 국제배송비 요금표 보기</summary>
+      <table style="font-size:14px">
+        <tr><td><b>무게</b></td><td><b>해운 / 항공</b></td></tr>
+        <tr><td>~0.5kg</td><td>8,180원 / 8,650원</td></tr>
+        <tr><td>~1kg</td><td>8,180원 / 9,650원</td></tr>
+        <tr><td>~1.5kg</td><td>9,030원 / 11,450원</td></tr>
+        <tr><td>~2kg</td><td>9,880원 / 13,250원</td></tr>
+        <tr><td>~3kg</td><td>11,580원 / 16,850원</td></tr>
+        <tr><td>~5kg</td><td>14,980원 / 24,050원</td></tr>
+        <tr><td>~10kg</td><td>23,480원 / 42,050원</td></tr>
+      </table>
+      <p class="note">해운: 1kg 이후 0.5kg마다 +850원 · 항공: 1kg 이후 0.5kg마다 +1,800원<br>
+        해운은 저렴하지만 항공보다 오래 걸려요. 10kg 넘는 상품은 카톡으로 문의해 주세요.</p>
+    </details>
   </section>
 
   <section class="card">
@@ -153,17 +184,39 @@
   function calc() {
     const y = parseFloat(document.getElementById("yuan").value) || 0;
     const s = parseFloat(document.getElementById("ship").value) || 0;
-    const ids = ["krw", "fee", "total"];
-    if (!rate || y <= 0) { ids.forEach(id => document.getElementById(id).textContent = "-"); return; }
+    const kg = parseFloat(document.getElementById("kg").value) || 0;
+    const method = document.getElementById("method").value;
+    const ids = ["krw", "fee", "total", "intl", "grand"];
+    ids.forEach(id => document.getElementById(id).textContent = "-");
+    if (!rate || y <= 0) return;
     const krw = roundUp((y + s) * rate, 10);
     const fee = Math.max(MIN_FEE, roundUp(krw * FEE_RATE, 100));
     const total = roundUp(krw + fee, 100);
     document.getElementById("krw").textContent = won(krw);
     document.getElementById("fee").textContent = won(fee);
     document.getElementById("total").textContent = won(total);
+    if (kg > 0) {
+      const intl = shipFee(kg, method);
+      if (intl === null) {
+        document.getElementById("intl").textContent = "카톡 문의";
+      } else {
+        document.getElementById("intl").textContent = won(intl);
+        document.getElementById("grand").textContent = won(total + intl);
+      }
+    }
   }
-  document.getElementById("yuan").addEventListener("input", calc);
-  document.getElementById("ship").addEventListener("input", calc);
+  // 배대지 요금표: 해운 1kg까지 8,180원 + 0.5kg당 850원 / 항공 0.5kg 8,650원, 1kg 9,650원 + 0.5kg당 1,800원
+  function shipFee(kg, method) {
+    const steps = Math.max(0, Math.ceil(+((kg - 1) / 0.5).toFixed(6)));
+    if (method === "air") {
+      if (kg > 10) return null;
+      return kg <= 0.5 ? 8650 : 9650 + 1800 * steps;
+    }
+    if (kg > 10.5) return null;
+    return 8180 + 850 * steps;
+  }
+  ["yuan", "ship", "kg"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+  document.getElementById("method").addEventListener("change", calc);
 
   // ── 주문 조회 ──
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
