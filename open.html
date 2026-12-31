@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>闲鱼 앱으로 열기 - 로컬비</title>
+<style>
+  body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:480px;margin:0 auto;padding:24px 16px;color:#222}
+  h1{font-size:20px;margin:0 0 6px}
+  p{font-size:14px;color:#666;margin:0 0 16px}
+  textarea{width:100%;box-sizing:border-box;height:90px;font-size:15px;padding:10px;border:1px solid #ccc;border-radius:8px}
+  .btn{display:block;text-align:center;margin-top:12px;padding:14px;border-radius:10px;font-size:17px;font-weight:700;text-decoration:none}
+  .main{background:#ffe100;color:#222}
+  .sub{background:#f2f2f2;color:#444;font-size:15px;font-weight:500}
+  #out{display:none;margin-top:16px}
+  #id{font-size:13px;color:#888;margin-top:8px}
+  #err{color:#d33;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>闲鱼 앱으로 열기</h1>
+<p>goofish.com 링크나 상품번호를 붙여넣으면, 로그인 없이 폰의 闲鱼 앱에서 바로 열 수 있어요.</p>
+<textarea id="in" placeholder="https://www.goofish.com/item?...&id=994646284327"></textarea>
+<div id="err"></div>
+<div id="out">
+  <a id="a1" class="btn main" href="#">📱 闲鱼 앱에서 열기</a>
+  <a id="a2" class="btn sub" href="#">안 열리면 여기 (다른 방식)</a>
+  <div id="id"></div>
+</div>
+<script>
+function pickId(s){
+  var m = s.match(/[?&]id=(\d{6,})/) || s.match(/(?:^|\D)(\d{10,15})(?:\D|$)/);
+  return m ? m[1] : null;
+}
+function update(){
+  var s = document.getElementById('in').value.trim();
+  var out = document.getElementById('out'), err = document.getElementById('err');
+  if(!s){ out.style.display='none'; err.textContent=''; return; }
+  var id = pickId(s);
+  if(!id){ out.style.display='none'; err.textContent='링크에서 상품번호(id=숫자)를 찾지 못했어요.'; return; }
+  err.textContent='';
+  document.getElementById('a1').href = 'intent://item?id='+id+'#Intent;scheme=fleamarket;package=com.taobao.idlefish;end';
+  document.getElementById('a2').href = 'fleamarket://item?id='+id;
+  document.getElementById('id').textContent = '상품번호: '+id;
+  out.style.display='block';
+}
+document.getElementById('in').addEventListener('input', update);
+var q = new URLSearchParams(location.search);
+if(q.get('id') || q.get('u')){ document.getElementById('in').value = q.get('u') || q.get('id'); update(); }
+</script>
+</body>
+</html>
